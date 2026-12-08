@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data center anatomy: a working reference for TFO and NRC scope</title>
+<style>
+:root{--bg:#fbfaf7;--surface:#ffffff;--surface2:#f4f2ec;--text:#1f1f1e;--muted:#5f5e5a;--faint:#8a8880;--line:#d9d6cc;--line2:#b4b2a9;--acc:#185fa5;--accbg:#e6f1fb;--sel:#ecebe6;
+--amber-f:#faeeda;--amber-s:#854f0b;--amber-t:#633806;--blue-f:#e6f1fb;--blue-s:#185fa5;--blue-t:#0c447c;--purple-f:#eeedfe;--purple-s:#534ab7;--purple-t:#3c3489;--gray-f:#f1efe8;--gray-s:#5f5e5a;--gray-t:#444441;--red-f:#fcebeb;--red-s:#a32d2d;--red-t:#791f1f;--green-f:#eaf3de;--green-t:#27500a;--coral-f:#faece7;--coral-t:#712b13}
+@media (prefers-color-scheme:dark){:root{--bg:#191918;--surface:#222221;--surface2:#2a2a28;--text:#f1efe8;--muted:#b4b2a9;--faint:#8a8880;--line:#3a3a38;--line2:#5f5e5a;--acc:#85b7eb;--accbg:#0c447c;--sel:#3a3a38;
+--amber-f:#4a2f08;--amber-s:#ef9f27;--amber-t:#faeeda;--blue-f:#0c3460;--blue-s:#85b7eb;--blue-t:#e6f1fb;--purple-f:#2e2870;--purple-s:#afa9ec;--purple-t:#eeedfe;--gray-f:#3a3a38;--gray-s:#b4b2a9;--gray-t:#f1efe8;--red-f:#501313;--red-s:#f09595;--red-t:#fcebeb;--green-f:#173404;--green-t:#c0dd97;--coral-f:#4a1b0c;--coral-t:#f5c4b3}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55}
+nav{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{max-width:1320px;margin:0 auto;padding:10px 24px;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+nav b{font-size:14px;margin-right:12px}
+nav a{color:var(--muted);text-decoration:none;font-size:13px;padding:5px 10px;border-radius:6px}
+nav a:hover{background:var(--sel);color:var(--text)}
+main{max-width:1320px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:30px;font-weight:650;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:650;margin:56px 0 6px;letter-spacing:-.01em}
+h3{font-size:16px;font-weight:650;margin:22px 0 8px}
+.lede{color:var(--muted);font-size:16px;max-width:820px;margin:0 0 8px}
+.sec-lede{color:var(--muted);max-width:820px;margin:0 0 18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+button,select,input{font:inherit;color:var(--text)}
+button{font-size:13px;background:var(--surface);border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{background:var(--sel)}button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+select,input[type=number]{background:var(--surface);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+svg text{font-family:inherit}
+.t{font-size:14px;fill:var(--text)}.th{font-size:14.5px;font-weight:600;fill:var(--text)}.ts{font-size:12.5px;fill:var(--muted)}.tl{font-size:12px;fill:var(--faint);letter-spacing:.04em;text-transform:uppercase}
+.box{fill:var(--surface2);stroke:var(--line2)}
+.node{cursor:pointer;transition:opacity .25s}.node:hover rect{filter:brightness(.96)}
+.c-amber>rect,rect.c-amber{fill:var(--amber-f);stroke:var(--amber-s)}.c-amber>text{fill:var(--amber-t)}
+.c-blue>rect,rect.c-blue{fill:var(--blue-f);stroke:var(--blue-s)}.c-blue>text{fill:var(--blue-t)}
+.c-purple>rect,rect.c-purple{fill:var(--purple-f);stroke:var(--purple-s)}.c-purple>text{fill:var(--purple-t)}
+.c-gray>rect,rect.c-gray{fill:var(--gray-f);stroke:var(--gray-s)}.c-gray>text{fill:var(--gray-t)}
+.c-red>rect,rect.c-red{fill:var(--red-f);stroke:var(--red-s)}.c-red>text{fill:var(--red-t)}
+#detail h3{margin:0;font-size:19px}
+#detail .k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);margin:14px 0 3px;font-weight:600}
+#detail p{margin:0;color:var(--text)}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+.scope3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px}
+.scope3 div{background:var(--surface2);border-radius:8px;padding:7px 9px;font-size:12.5px}
+.scope3 span{display:block;font-size:11px;color:var(--faint)}
+.chain{display:flex;gap:0;overflow-x:auto;padding-bottom:6px}
+.step{flex:1 0 128px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 11px;position:relative;margin-right:18px}
+.step:not(:last-child)::after{content:"→";position:absolute;right:-15px;top:38%;color:var(--faint)}
+.step .v{font-size:12px;color:var(--amber-s);font-weight:600;margin-top:4px}
+.step .n{font-weight:650;font-size:13.5px}.step .d{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.metric{background:var(--surface2);border-radius:10px;padding:11px 13px}
+.metric .l{font-size:12px;color:var(--muted)}.metric .val{font-size:22px;font-weight:650;margin-top:2px}
+.units{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+.ugrp{border:1px dashed var(--line2);border-radius:8px;padding:8px 10px}
+.ugrp .gl{font-size:11px;color:var(--faint);margin-bottom:5px}
+.ugrp .sq{display:inline-block;width:18px;height:18px;border-radius:4px;margin:2px;background:var(--amber-f);border:1px solid var(--amber-s)}
+.ugrp .sq.sp{background:transparent;border:1px dashed var(--amber-s)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--surface2)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.tag.bb{background:var(--gray-f);color:var(--gray-t)}.tag.tfo{background:var(--blue-f);color:var(--blue-t)}.tag.ten{background:var(--purple-f);color:var(--purple-t)}.tag.nrc{background:var(--amber-f);color:var(--amber-t)}.tag.inc{background:var(--green-f);color:var(--green-t)}.tag.var{background:var(--coral-f);color:var(--coral-t)}
+.band{padding:12px 14px;border-radius:10px;background:var(--surface2);margin-top:12px}
+.band b{display:block;margin-bottom:3px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.q{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.q .seg button{border-radius:0;margin-left:-1px}.q .seg button:first-child{border-radius:8px 0 0 8px}.q .seg button:last-child{border-radius:0 8px 8px 0}
+.q .seg{white-space:nowrap}
+#verdict{font-size:20px;font-weight:650}
+ul.tight{margin:6px 0 0;padding-left:18px}ul.tight li{margin:3px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media (max-width:760px){.two{grid-template-columns:1fr}}
+.gl-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;margin-top:12px}
+.gl-item{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.gl-item b{font-size:13.5px}.gl-item div{font-size:13px;color:var(--muted);margin-top:2px}
+.note{font-size:13px;color:var(--muted)}
+a{color:var(--acc)}
+@media (max-width:700px){nav .in{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.mapwrap{overflow-x:auto}.mapwrap svg{min-width:780px}h1{font-size:25px}}
+.src li{font-size:13px;margin:4px 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<nav><div class="in"><b>Data center anatomy</b>
+<a href="#diagram">Facility map</a><a href="#power">Power chain</a><a href="#redundancy">Redundancy</a><a href="#cooling">Cooling and density</a><a href="#scope">Scope by deal type</a><a href="#nrc">NRC or TFO?</a><a href="#costs">Cost benchmarks</a><a href="#glossary">Glossary</a></div></nav>
+<main>
+<h1>Data center anatomy</h1>
+<p class="lede">A working reference for the people scoping, pricing, and negotiating data center space. It covers each system from the utility substation to the rack, with typical specs, what to watch for in a deal, and who usually provides it under each delivery model. It also explains where tenant fit-out (TFO) ends and non-recurring charges (NRCs) begin.</p>
+<p class="note">Figures are typical North American ranges for orientation, not design values. Scope conventions vary by provider and deal, so always check the lease, fit-out guide, and basis-of-design documents.</p>
+
+<h2 id="diagram">Facility map</h2>
+<p class="sec-lede">Click a component for specs, deal watch-outs, and typical scope under each delivery model. The filters highlight one system, everything a tenant builds in a powered shell, or the common NRC items.</p>
+<div class="row" id="filters" style="margin-bottom:12px">
+<button data-f="all">All</button><button data-f="power">Power</button><button data-f="cooling">Cooling</button><button data-f="network">Network</button><button data-f="ops">Space, safety, ops</button><button data-f="ps">Tenant scope in a powered shell</button><button data-f="nrc">Common NRC items</button>
+</div>
+<div class="grid2">
+<div class="card mapwrap" style="padding:10px">
+<svg width="100%" viewBox="0 0 940 570" role="img" aria-label="Map of data center components">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="tl" x="20" y="28">Site / yard</text>
+<text class="tl" x="200" y="28">Building</text>
+<rect x="200" y="40" width="725" height="480" rx="14" fill="none" stroke="var(--line2)" stroke-dasharray="5 4"/>
+<rect class="box" x="220" y="56" width="220" height="264" rx="10"/>
+<text class="th" x="330" y="73" text-anchor="middle" dominant-baseline="central">Electrical rooms</text>
+<rect class="box" x="465" y="56" width="445" height="384" rx="10"/>
+<text class="th" x="687" y="73" text-anchor="middle" dominant-baseline="central">Data hall (white space)</text>
+<g fill="none" stroke-width="1.6">
+<line x1="95" y1="102" x2="95" y2="116" stroke="#BA7517" marker-end="url(#ar)"/>
+<line x1="95" y1="242" x2="95" y2="228" stroke="#BA7517" marker-end="url(#ar)"/>
+<path d="M170 141 L186 141 L186 105 L233 105" stroke="#BA7517" marker-end="url(#ar)"/>
+<path d="M170 203 L192 203 L192 151 L233 151" stroke="#BA7517" marker-end="url(#ar)"/>
+<path d="M425 197 L446 197 L446 310 L473 310" stroke="#BA7517" marker-end="url(#ar)"/>
+<line x1="95" y1="398" x2="95" y2="384" stroke="#378ADD" marker-end="url(#ar)"/>
+<line x1="170" y1="358" x2="218" y2="358" stroke="#378ADD" marker-end="url(#ar)"/>
+<path d="M440 358 L453 358 L453 105 L473 105" stroke="#378ADD" marker-end="url(#ar)"/>
+<path d="M170 497 L196 497 L196 418 L218 418" stroke="#7F77DD" marker-end="url(#ar)"/>
+<line x1="330" y1="440" x2="330" y2="454" stroke="#7F77DD" marker-end="url(#ar)"/>
+<path d="M440 478 L459 478 L459 157 L473 157" stroke="#7F77DD" marker-end="url(#ar)"/>
+</g>
+<g class="node c-amber" data-id="substation"><rect x="20" y="56" width="150" height="46" rx="8"/><text class="th" x="95" y="79" text-anchor="middle" dominant-baseline="central">Utility substation</text></g>
+<g class="node c-amber" data-id="mvgear"><rect x="20" y="118" width="150" height="46" rx="8"/><text class="th" x="95" y="141" text-anchor="middle" dominant-baseline="central">MV switchgear</text></g>
+<g class="node c-amber" data-id="gen"><rect x="20" y="180" width="150" height="46" rx="8"/><text class="th" x="95" y="203" text-anchor="middle" dominant-baseline="central">Generators</text></g>
+<g class="node c-amber" data-id="fuel"><rect x="20" y="244" width="150" height="46" rx="8"/><text class="th" x="95" y="267" text-anchor="middle" dominant-baseline="central">Fuel storage</text></g>
+<g class="node c-blue" data-id="chillers"><rect x="20" y="334" width="150" height="48" rx="8"/><text class="th" x="95" y="358" text-anchor="middle" dominant-baseline="central">Chillers</text></g>
+<g class="node c-blue" data-id="towers"><rect x="20" y="400" width="150" height="46" rx="8"/><text class="th" x="95" y="423" text-anchor="middle" dominant-baseline="central">Cooling towers</text></g>
+<g class="node c-purple" data-id="vault"><rect x="20" y="474" width="150" height="46" rx="8"/><text class="th" x="95" y="497" text-anchor="middle" dominant-baseline="central">Fiber vaults</text></g>
+<g class="node c-amber" data-id="unitsub"><rect x="235" y="86" width="190" height="38" rx="6"/><text class="th" x="330" y="105" text-anchor="middle" dominant-baseline="central">Unit substation</text></g>
+<g class="node c-amber" data-id="lvgear"><rect x="235" y="132" width="190" height="38" rx="6"/><text class="th" x="330" y="151" text-anchor="middle" dominant-baseline="central">LV switchgear / ATS</text></g>
+<g class="node c-amber" data-id="ups"><rect x="235" y="178" width="190" height="38" rx="6"/><text class="th" x="330" y="197" text-anchor="middle" dominant-baseline="central">UPS</text></g>
+<g class="node c-amber" data-id="batt"><rect x="235" y="224" width="190" height="38" rx="6"/><text class="th" x="330" y="243" text-anchor="middle" dominant-baseline="central">Batteries</text></g>
+<g class="node c-gray" data-id="epms"><rect x="235" y="270" width="190" height="38" rx="6"/><text class="th" x="330" y="289" text-anchor="middle" dominant-baseline="central">EPMS / BMS / DCIM</text></g>
+<g class="node c-blue" data-id="pumps"><rect x="220" y="336" width="220" height="44" rx="8"/><text class="th" x="330" y="358" text-anchor="middle" dominant-baseline="central">Pumps and water loops</text></g>
+<g class="node c-purple" data-id="entrance"><rect x="220" y="396" width="220" height="44" rx="8"/><text class="th" x="330" y="418" text-anchor="middle" dominant-baseline="central">Entrance rooms (A/B)</text></g>
+<g class="node c-purple" data-id="mmr"><rect x="220" y="456" width="220" height="44" rx="8"/><text class="th" x="330" y="478" text-anchor="middle" dominant-baseline="central">Meet-me room</text></g>
+<g class="node c-blue" data-id="crah"><rect x="475" y="88" width="135" height="34" rx="6"/><text class="th" x="542" y="105" text-anchor="middle" dominant-baseline="central">CRAH / fan wall</text></g>
+<g class="node c-blue" data-id="crah"><rect x="620" y="88" width="135" height="34" rx="6"/><text class="th" x="687" y="105" text-anchor="middle" dominant-baseline="central">CRAH / fan wall</text></g>
+<g class="node c-blue" data-id="crah"><rect x="765" y="88" width="135" height="34" rx="6"/><text class="th" x="832" y="105" text-anchor="middle" dominant-baseline="central">CRAH / fan wall</text></g>
+<g class="node" data-id="busway"><rect class="c-amber" x="475" y="134" width="330" height="9" rx="3"/><text class="ts" x="815" y="139" dominant-baseline="central">Busway</text></g>
+<g class="node" data-id="tray"><rect class="c-purple" x="475" y="152" width="330" height="9" rx="3"/><text class="ts" x="815" y="157" dominant-baseline="central">Cable tray</text></g>
+<g class="node c-gray" data-id="racks" id="rackgrp"><text class="ts" x="687" y="275" text-anchor="middle" dominant-baseline="central">Rack rows</text></g>
+<g class="node c-blue" data-id="containment"><rect x="475" y="204" width="426" height="24" rx="4" stroke-dasharray="3 3"/><text class="ts" x="687" y="216" text-anchor="middle" dominant-baseline="central">Hot aisle containment</text></g>
+<g class="node c-amber" data-id="pdu"><rect x="475" y="292" width="135" height="38" rx="6"/><text class="th" x="542" y="311" text-anchor="middle" dominant-baseline="central">Floor PDU</text></g>
+<g class="node c-amber" data-id="rpp"><rect x="620" y="292" width="135" height="38" rx="6"/><text class="th" x="687" y="311" text-anchor="middle" dominant-baseline="central">RPP</text></g>
+<g class="node c-amber" data-id="rackpdu"><rect x="765" y="292" width="136" height="38" rx="6"/><text class="th" x="833" y="311" text-anchor="middle" dominant-baseline="central">Rack PDU / shelf</text></g>
+<g class="node c-gray" data-id="cage"><rect x="475" y="344" width="210" height="48" rx="8" stroke-dasharray="5 3"/><text class="th" x="580" y="368" text-anchor="middle" dominant-baseline="central">Customer cage</text></g>
+<g class="node c-blue" data-id="cdu"><rect x="695" y="344" width="206" height="48" rx="8"/><text class="th" x="798" y="368" text-anchor="middle" dominant-baseline="central">Liquid-cooled pod (CDU)</text></g>
+<g class="node c-red" data-id="fire"><rect x="475" y="402" width="426" height="28" rx="6"/><text class="th" x="687" y="416" text-anchor="middle" dominant-baseline="central">Fire detection and suppression</text></g>
+<g class="node c-gray" data-id="noc"><rect x="470" y="456" width="210" height="44" rx="8"/><text class="th" x="575" y="478" text-anchor="middle" dominant-baseline="central">NOC and security</text></g>
+<g class="node c-gray" data-id="dock"><rect x="695" y="456" width="210" height="44" rx="8"/><text class="th" x="800" y="478" text-anchor="middle" dominant-baseline="central">Loading dock and staging</text></g>
+<g transform="translate(200,548)">
+<rect class="c-amber" width="12" height="12" rx="2"/><text class="ts" x="18" y="6" dominant-baseline="central">Power</text>
+<rect class="c-blue" x="90" width="12" height="12" rx="2"/><text class="ts" x="108" y="6" dominant-baseline="central">Cooling</text>
+<rect class="c-purple" x="185" width="12" height="12" rx="2"/><text class="ts" x="203" y="6" dominant-baseline="central">Network</text>
+<rect class="c-gray" x="280" width="12" height="12" rx="2"/><text class="ts" x="298" y="6" dominant-baseline="central">Space and operations</text>
+<rect class="c-red" x="440" width="12" height="12" rx="2"/><text class="ts" x="458" y="6" dominant-baseline="central">Life safety</text>
+</g>
+</svg>
+</div>
+<div class="card" id="detail">
+<h3 id="d-name">Select a component</h3>
+<div class="row" style="margin-top:6px"><span class="pill" id="d-sys">26 components</span></div>
+<div class="k">What it is</div><p id="d-what">Start with the utility substation and follow the arrows: power (amber) runs left to right into the electrical rooms and then the hall, chilled water (blue) runs from the plant to the air handlers and CDUs, and fiber (purple) comes in through the vaults to the meet-me room.</p>
+<div id="d-more" style="display:none">
+<div class="k">Typical specs</div><p id="d-spec"></p>
+<div class="k">Watch for in a deal</div><p id="d-watch"></p>
+<div class="k">Typical scope</div>
+<div class="scope3"><div><span>Powered shell</span><b id="d-ps"></b></div><div><span>Turnkey wholesale</span><b id="d-tk"></b></div><div><span>Retail colo</span><b id="d-rc"></b></div></div>
+<div class="k">NRC angle</div><p id="d-nrc"></p>
+</div>
+</div>
+</div>
+
+<h2 id="power">The power chain</h2>
+<p class="sec-lede">Every watt that reaches a server passes through roughly the same chain, with voltage stepped down at each stage. Where the chain is split into A and B paths, and how much spare equipment sits at each stage, defines the facility's resiliency.</p>
+<div class="chain">
+<div class="step"><div class="n">Transmission</div><div class="v">69–345 kV</div><div class="d">Utility lines into the on-site substation. Two independent feeds is the gold standard.</div></div>
+<div class="step"><div class="n">Substation</div><div class="v">→ 12.47–34.5 kV</div><div class="d">Steps down to medium voltage (MV) for distribution around the campus.</div></div>
+<div class="step"><div class="n">MV distribution</div><div class="v">12.47–34.5 kV</div><div class="d">MV switchgear routes A and B feeds to each building and block.</div></div>
+<div class="step"><div class="n">Unit substation</div><div class="v">→ 480/277 V</div><div class="d">One transformer per block, often 2.5–4 MVA. 400/230 V outside North America.</div></div>
+<div class="step"><div class="n">Switchgear + ATS</div><div class="v">480 V</div><div class="d">Generators tie in here. ATS or paralleling gear transfers load in about 10 seconds.</div></div>
+<div class="step"><div class="n">UPS + batteries</div><div class="v">480 V</div><div class="d">Rides through the gap until the generators pick up the load. About 5 minutes of battery is typical.</div></div>
+<div class="step"><div class="n">PDU</div><div class="v">→ 415/240 or 208/120 V</div><div class="d">Steps down for IT loads. Many new designs distribute 415 V and skip this transformer.</div></div>
+<div class="step"><div class="n">RPP or busway</div><div class="v">415 V / 208 V</div><div class="d">Branch circuits or tap-offs to each rack, on A and B.</div></div>
+<div class="step"><div class="n">Rack PDU / shelf</div><div class="v">→ 12/48–54 V DC</div><div class="d">Server power supplies convert to DC. AI racks use shared power shelves and busbars.</div></div>
+</div>
+<h3>Usable power per circuit</h3>
+<p class="sec-lede" style="margin-bottom:8px">Three-phase usable kW = volts × amps × √3 × 0.8 (the 80% continuous-load rule). In a 2N design, each rack gets an A and a B feed, and either feed alone must be able to carry the whole rack.</p>
+<div class="tw"><table>
+<tr><th>Circuit</th><th>Nameplate</th><th>Usable (80%)</th><th>Typical use</th></tr>
+<tr><td>208 V 1-phase 30 A</td><td>6.2 kW</td><td>5.0 kW</td><td>Legacy enterprise / retail colo cabinets</td></tr>
+<tr><td>208 V 3-phase 30 A</td><td>10.8 kW</td><td>8.6 kW</td><td>Standard retail colo, 5–10 kW racks</td></tr>
+<tr><td>208 V 3-phase 60 A</td><td>21.6 kW</td><td>17.3 kW</td><td>Higher-density retail</td></tr>
+<tr><td>415 V 3-phase 32 A</td><td>23.0 kW</td><td>18.4 kW</td><td>Hyperscale and wholesale standard rack feeds</td></tr>
+<tr><td>415 V 3-phase 60 A</td><td>43.1 kW</td><td>34.5 kW</td><td>High-density and AI racks (several per rack)</td></tr>
+<tr><td>415 V 3-phase 100 A</td><td>71.9 kW</td><td>57.5 kW</td><td>Rack-scale AI power shelves</td></tr>
+</table></div>
+
+<h2 id="redundancy">Redundancy calculator</h2>
+<p class="sec-lede">Redundancy decides how much equipment you buy for each MW you can actually sell. Enter the critical IT load and the size of each UPS or generator block to see how many units each topology needs and how heavily they're loaded in normal operation.</p>
+<div class="card">
+<div class="row" style="gap:16px">
+<label class="row">Critical IT load <input type="number" id="r-load" value="12" min="0.5" max="500" step="0.5" style="width:90px"> MW</label>
+<label class="row">Block / unit size <input type="number" id="r-unit" value="2.5" min="0.25" max="20" step="0.25" style="width:80px"> MW</label>
+<label class="row">Topology <select id="r-topo">
+<option value="N">N (no redundancy)</option>
+<option value="N1" selected>N+1</option>
+<option value="N2">N+2</option>
+<option value="2N">2N</option>
+<option value="2N1">2(N+1)</option>
+<option value="DR43">Distributed redundant 4N/3</option>
+<option value="DR32">Distributed redundant 3N/2</option>
+<option value="BR">Block redundant (catcher)</option>
+</select></label>
+</div>
+<div class="metrics">
+<div class="metric"><div class="l">Units installed</div><div class="val" id="r-units">-</div></div>
+<div class="metric"><div class="l">Installed capacity</div><div class="val" id="r-cap">-</div></div>
+<div class="metric"><div class="l">Installed per IT MW</div><div class="val" id="r-ratio">-</div></div>
+<div class="metric"><div class="l">Normal load per unit</div><div class="val" id="r-loadpct">-</div></div>
+</div>
+<div class="units" id="r-viz"></div>
+<div class="band" id="r-desc"></div>
+</div>
+<h3>Uptime Institute tier levels</h3>
+<div class="tw"><table>
+<tr><th>Tier</th><th>Capacity components</th><th>Distribution paths</th><th>Concurrently maintainable</th><th>Fault tolerant</th><th>Often-quoted availability</th></tr>
+<tr><td><b>I</b> Basic</td><td>N</td><td>1</td><td>No</td><td>No</td><td>99.671%</td></tr>
+<tr><td><b>II</b> Redundant components</td><td>N+1</td><td>1</td><td>No</td><td>No</td><td>99.741%</td></tr>
+<tr><td><b>III</b> Concurrently maintainable</td><td>N+1</td><td>1 active + 1 alternate</td><td>Yes</td><td>No</td><td>99.982%</td></tr>
+<tr><td><b>IV</b> Fault tolerant</td><td>2N or 2(N+1)</td><td>2 active</td><td>Yes</td><td>Yes</td><td>99.995%</td></tr>
+</table></div>
+<p class="note" style="margin-top:8px">"Tier III design" is not the same as Uptime certification. Most colo marketing says "Tier III equivalent" or "designed to Tier III". Ask whether the design, constructed facility, or operations were actually certified.</p>
+
+<h2 id="cooling">Cooling and rack density</h2>
+<p class="sec-lede">Density drives almost every fit-out decision: power distribution, cooling technology, floor loading, and how many racks fit in each MW. Drag the slider to see what a given rack density implies.</p>
+<div class="card">
+<div class="row" style="justify-content:space-between"><b>Rack density</b><span id="c-kw" style="font-size:22px;font-weight:650">15 kW</span></div>
+<input type="range" id="c-slider" min="5" max="250" step="1" value="15">
+<div class="metrics">
+<div class="metric"><div class="l">Racks per MW of IT</div><div class="val" id="c-racks">-</div></div>
+<div class="metric"><div class="l">Airflow if all air-cooled</div><div class="val" id="c-cfm">-</div></div>
+<div class="metric"><div class="l">Liquid flow (DLC share, ΔT 10 °C)</div><div class="val" id="c-lpm">-</div></div>
+<div class="metric"><div class="l">415 V 60 A circuits, per side</div><div class="val" id="c-circ">-</div></div>
+</div>
+<div class="band" id="c-band"></div>
+<p class="note" style="margin-top:10px">Airflow is about 158 CFM per kW at a 20 °F air temperature rise. Liquid flow assumes about 80% of the heat goes to cold plates and a 10 °C water temperature rise (around 1.4 L/min per kW of liquid-cooled load). Circuits are counted per side of a 2N feed at 34.5 kW usable each.</p>
+</div>
+<h3>Density bands at a glance</h3>
+<div class="tw"><table>
+<tr><th>kW per rack</th><th>Typical workload</th><th>Cooling approach</th><th>Fit-out implications</th></tr>
+<tr><td>Under 10</td><td>Enterprise, retail colo, storage, network</td><td>Room air, raised floor or slab with CRAH</td><td>208 V circuits, simple containment, standard cages</td></tr>
+<tr><td>10–20</td><td>Cloud compute, dense enterprise</td><td>Air with hot or cold aisle containment</td><td>415 V distribution, busway common, containment matched to rack layout</td></tr>
+<tr><td>20–50</td><td>HPC, early GPU, mixed AI</td><td>Air at its limit: containment plus rear-door heat exchangers or in-row cooling</td><td>Multiple feeds per rack, chilled-water taps near rows, heavier racks</td></tr>
+<tr><td>50–150</td><td>GPU training and inference (e.g. GB200/GB300 NVL72)</td><td>Direct-to-chip liquid with CDUs, plus air for the remainder</td><td>CDUs and secondary piping, leak detection, water treatment, slab loading, dock sizing</td></tr>
+<tr><td>150+</td><td>Next-generation rack-scale AI</td><td>Liquid-first, warm-water loops</td><td>Higher-voltage distribution, liquid-cooled busbars, often purpose-built halls</td></tr>
+</table></div>
+<p class="note" style="margin-top:8px">For context: Uptime Institute's 2026 survey put the most common rack density at 11 kW, and Uptime puts the practical limit of air cooling at roughly 50 kW per rack. NVIDIA's reference architecture puts the GB300 NVL72 at up to 142 kW per rack, and Schneider Electric says Vera Rubin can push rack power to as much as 246 kW. Sources are at the bottom.</p>
+
+<h2 id="scope">Scope by deal type</h2>
+<p class="sec-lede">The same component can be landlord base build, TFO, a tenant-supplied item, or an NRC, depending on the delivery model. This matrix shows the typical starting position. "Powered shell" and "turnkey" describe market offerings, not standard inclusion lists, so compare against the actual drawings, equipment schedules, and exclusions.</p>
+<div class="row" style="margin-bottom:10px;gap:6px"><span class="tag bb">Base build</span><span class="tag tfo">TFO</span><span class="tag ten">Tenant-supplied</span><span class="tag inc">Included in MRC</span><span class="tag nrc">NRC</span><span class="tag var">Varies</span></div>
+<div class="tw"><table id="scope-table"><tr><th>Component</th><th>Powered shell</th><th>Turnkey wholesale</th><th>Retail colo</th></tr></table></div>
+<div class="two" style="margin-top:14px">
+<div class="card"><b>Powered shell</b><p class="note" style="margin:6px 0 0">The landlord delivers the building envelope, secured utility power, and connectivity pathways. The tenant (often a hyperscaler or an operator who then subleases) builds the critical infrastructure: generators, UPS, cooling, and the white space. Rent is low per square foot, but the tenant carries most of the capex and construction risk. Yield-up clauses commonly require the tenant to remove its fit-out and return the shell at lease end.</p></div>
+<div class="card"><b>Turnkey wholesale</b><p class="note" style="margin:6px 0 0">The landlord delivers ready-to-use, fully powered and cooled halls or suites, usually priced per kW per month. TFO covers tailoring the suite to the tenant (rack layout, containment, busway tap-offs, cages, liquid cooling), and is either rolled into rent, covered by an allowance, or billed as NRCs.</p></div>
+<div class="card"><b>Retail colo</b><p class="note" style="margin:6px 0 0">Cabinets or cages in a shared hall. Nearly everything is the provider's standard and recovered through the MRC. NRCs show up for installs: power circuits, cross-connects, cage builds, and custom work.</p></div>
+<div class="card"><b>Build-to-suit</b><p class="note" style="margin:6px 0 0">Designed and built around a single tenant's spec, usually with a long-term lease. Everything is negotiated up front, so the TFO and NRC split is set in the development agreement and the lease rather than by market convention.</p></div>
+</div>
+
+<h2 id="nrc">NRC or TFO? A quick classifier</h2>
+<p class="sec-lede">Answer five questions about a specific item to see which way it usually goes. This is a negotiation aid, not a rule: the contract definitions always win.</p>
+<div class="two">
+<div class="card" id="qs"></div>
+<div class="card"><div class="note">Result</div><div id="verdict">Answer the questions</div><ul class="tight" id="why"></ul></div>
+</div>
+<div class="two" style="margin-top:14px">
+<div class="card"><b>Usually TFO</b><ul class="tight note">
+<li>White-space electrical: PDUs, RPPs, busway, whips to standard spec</li>
+<li>CRAH or fan-wall units and hall air distribution</li>
+<li>Containment matched to the tenant's rack layout</li>
+<li>Cable tray and ladder rack within the suite</li>
+<li>Hall lighting, pre-action sprinklers, VESDA, BMS points</li>
+<li>Suite walls, doors, and standard access control</li>
+</ul></div>
+<div class="card"><b>Usually NRC</b><ul class="tight note">
+<li>Cross-connect installs (plus a monthly MRC)</li>
+<li>Additional or upsized power circuits and busway tap-offs</li>
+<li>Custom cages, extra security hardware, dedicated cameras</li>
+<li>CDUs, secondary piping, rack manifolds, coolant fill</li>
+<li>Scope added by change order after pricing was set</li>
+<li>Rack-and-stack, remote-hands projects, expedite fees</li>
+<li>Tenant-specific monitoring integrations or portal feeds</li>
+</ul></div>
+</div>
+
+<h2 id="costs">Cost benchmarks</h2>
+<p class="sec-lede">Published $/MW figures measure different things: shell and core only, all-in greenfield, or including AI fit-out. Check which one a number means before you compare it. None of the figures below include IT hardware.</p>
+<div class="metrics">
+<div class="metric"><div class="l">Global average, 2026 forecast (JLL)</div><div class="val">$11.3M / MW</div><div class="note">Up from $7.7M in 2020 and $10.7M in 2025</div></div>
+<div class="metric"><div class="l">US and Canada all-in greenfield (Cushman &amp; Wakefield 2026)</div><div class="val">$8.9–23.3M / MW</div><div class="note">Up an average of 21% per MW since Q4 2024; excludes chips</div></div>
+<div class="metric"><div class="l">Silicon Valley vs Dallas, 60 MW design (Turner &amp; Townsend)</div><div class="val">$15.01 vs $10.51 / W</div><div class="note">US costs up 13% year over year in 2026</div></div>
+</div>
+<div class="card" style="margin-top:14px"><b>Why the ranges are so wide</b><ul class="tight note">
+<li><b>Scope basis.</b> Shell and core, all-in, or AI-ready with liquid cooling. Fit-out for AI halls can cost more than the shell.</li>
+<li><b>Redundancy.</b> Going from N+1 to 2N roughly doubles UPS and distribution equipment (see the calculator above).</li>
+<li><b>Power.</b> A developer-funded substation or utility upgrade can add materially to cost per MW.</li>
+<li><b>Market.</b> Labor rates, permitting, and climate (which drives cooling plant size) vary by region.</li>
+<li><b>Scale and phasing.</b> Large campuses spread fixed site costs across more MW. Phased builds pre-invest in shared infrastructure.</li>
+<li><b>Supply chain.</b> Long lead times for transformers, switchgear, and generators push developers to pre-buy, which carries a cost.</li>
+</ul></div>
+
+<h2 id="glossary">Glossary</h2>
+<input type="search" id="g-q" placeholder="Filter terms, for example PUE or yield-up" style="width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line2);border-radius:8px;padding:8px 12px;font-size:14px">
+<div class="gl-list" id="g-list"></div>
+
+<h2>Sources</h2>
+<ul class="src">
+<li>JLL, <a href="https://www.jll.com/en-us/insights/market-outlook/data-center-outlook.html" target="_blank" rel="noopener">2026 Global Data Center Market Outlook</a>: global average construction cost per MW.</li>
+<li>Cushman &amp; Wakefield 2026 Data Center Development Cost Guide, as reported by <a href="https://irei.com/?p=709466" target="_blank" rel="noopener">IREI</a> and <a href="https://www.credaily.com/briefs/data-center-construction-costs-jump-21-since-2024/" target="_blank" rel="noopener">CRE Daily</a>.</li>
+<li>Turner &amp; Townsend Data Center Construction Cost Index 2026–27, as reported by <a href="https://www.ibtimes.com/us-data-center-construction-costs-ai-boom-3810032" target="_blank" rel="noopener">IBTimes</a>.</li>
+<li>Data Center Knowledge, <a href="https://www.datacenterknowledge.com/ai-data-centers/ai-rack-density-s-real-limits-power-cooling-failure-risk" target="_blank" rel="noopener">AI rack density's real limits</a>: Uptime modal density, the air-cooling limit, and GB300 NVL72 power.</li>
+<li>Schneider Electric, <a href="https://blog.se.com/datacenter/2026/07/28/data-center-power-density-planning-liquid-cooled-ai-data-centers-around-grid-and-power-constraints/" target="_blank" rel="noopener">Data center power density</a>: Vera Rubin rack power.</li>
+<li>NVIDIA, <a href="https://blogs.nvidia.com/blog/gigawatt-ai-factories-ocp-vera-rubin" target="_blank" rel="noopener">Gigawatt AI factories at OCP</a>: 45 °C liquid cooling for Vera Rubin NVL72.</li>
+<li>BCLP, <a href="https://www.bclplaw.com/en-US/events-insights-news/structuring-shell-and-core-data-centre-developments-legal-strategies-for-scalability-and-flexibility.html" target="_blank" rel="noopener">Structuring shell and core data centre developments</a>: fit-out guides and yield-up.</li>
+<li>Miller Thomson, <a href="https://www.millerthomson.com/en/insights/technology-ip-and-privacy/between-dirt-and-data-centres-why-the-powered-shell-model-is-gaining-traction-in-canada/" target="_blank" rel="noopener">Why the powered shell model is gaining traction</a>.</li>
+<li>Moduledge, <a href="https://www.moduledge.com/blog/powered-shell-vs-turnkey-data-center" target="_blank" rel="noopener">Powered shell vs turnkey data center</a>.</li>
+</ul>
+<p class="note">Component specs, circuit math, redundancy formulas, and tier definitions are standard industry conventions summarized for orientation. Confirm against project-specific design documents.</p>
+</main>
+
+<script>
+var BB='Base build',TFO='TFO',TEN='Tenant-supplied',INC='Included in MRC',NRC='NRC',VAR='Varies';
+var C={
+substation:{n:'Utility substation',s:'Power',
+ w:'Where the utility transmission line is stepped down to medium voltage for the campus. Large campuses usually get a dedicated on-site substation, often built by the developer and handed over to the utility.',
+ sp:'Transmission at 69–345 kV in, MV at 12.47–34.5 kV out. Sized to the campus\'s contracted capacity. Ideally two independent transmission feeds or a ring bus so a line or transformer can be lost.',
+ wa:'Power is the gating item. Pin down energized vs contracted vs "planned" MW, the electric service agreement (ESA), the load-ramp schedule, and who funds utility upgrades (CIAC). A tenant\'s RFS date is only as good as the utility\'s energization date.',
+ sc:[BB,BB,INC],nr:'Not normally an NRC. Tenant contributions to utility upgrades are usually handled as a separate reimbursement or priced into the rent.'},
+mvgear:{n:'MV switchgear',s:'Power',
+ w:'Medium-voltage breakers that distribute utility power around the campus to each building\'s unit substations, usually on separate A and B paths.',
+ sp:'Main-tie-main or ring arrangements let any breaker or cable section be isolated for maintenance. Some sites also parallel generators at medium voltage.',
+ wa:'The MV design sets the building\'s block size and therefore how capacity can be phased and delivered. MV gear is a long-lead item.',
+ sc:[BB,BB,INC],nr:'Not normally an NRC.'},
+gen:{n:'Generators',s:'Power',
+ w:'Diesel (sometimes natural gas) engine generators that carry the whole site when the utility fails.',
+ sp:'Typically 2–3.5 MW each, configured N+1 or 2N with paralleling gear. They start and accept load in about 10–15 seconds while the UPS bridges the gap.',
+ wa:'Air permits often cap annual run hours and set the emissions tier (EPA Tier 2 vs Tier 4). Confirm the plant covers IT plus mechanical load, check refueling contracts, and find out whether generators are owned by the landlord or the tenant in a shell deal. Generator count is one of the biggest $/MW drivers.',
+ sc:[TFO,BB,INC],nr:'Not normally an NRC. In a powered shell, the tenant funds and builds the plant as part of its fit-out.',ps:1},
+fuel:{n:'Fuel storage',s:'Power',
+ w:'Belly tanks under each generator and/or bulk tanks, with fuel polishing to keep stored diesel usable.',
+ sp:'Runtime targets of roughly 24–72+ hours at full load. HVO renewable diesel is increasingly used as a drop-in replacement.',
+ wa:'In a long outage, refueling SLAs with more than one supplier matter more than tank size. Storage volumes drive permitting and spill-control requirements.',
+ sc:[TFO,BB,INC],nr:'Not normally an NRC.',ps:1},
+unitsub:{n:'Unit substation',s:'Power',
+ w:'A transformer and switchgear lineup that steps MV down to utilization voltage: 480/277 V in North America, 400/230 V in most other regions.',
+ sp:'Commonly 2.5–4 MVA, matched one-to-one with a generator and a UPS block.',
+ wa:'Transformers have been among the longest-lead items in the supply chain, so their delivery dates can drive RFS. Ask whether the landlord has pre-purchased or stockpiled units.',
+ sc:[VAR,BB,INC],nr:'Not normally an NRC.'},
+lvgear:{n:'LV switchgear / ATS',s:'Power',
+ w:'Low-voltage switchboards that feed the UPS and mechanical loads. Automatic transfer switches (ATS) or paralleling gear move the load from utility to generators.',
+ sp:'Open- vs closed-transition transfer schemes. Paralleling gear lets multiple generators share load and supports N+1 plants.',
+ wa:'Transfer sequences are proven in integrated systems testing (commissioning Level 5). Ask for the commissioning reports, and for pull-the-plug test results if they exist.',
+ sc:[VAR,BB,INC],nr:'Not normally an NRC.'},
+ups:{n:'UPS',s:'Power',
+ w:'The uninterruptible power supply conditions incoming power and carries the critical load from batteries until the generators take over.',
+ sp:'Static double-conversion modules typically range from 500 kW to 1.5 MW, paralleled into systems. Efficiency is roughly 96–97% in double conversion and about 99% in eco mode. Rotary/DRUPS (flywheel plus diesel) is the main alternative.',
+ wa:'The UPS topology (2N, distributed redundant, block redundant) sets the resiliency and how much capacity is stranded. Check whether mechanical loads are UPS-backed: in many halls only the IT load is.',
+ sc:[TFO,BB,INC],nr:'Not normally an NRC.',ps:1},
+batt:{n:'Batteries',s:'Power',
+ w:'The energy storage behind the UPS.',
+ sp:'Usually about 5 minutes at full load. Lithium-ion has largely displaced VRLA lead-acid in new builds because it is smaller and lasts longer (about 10–15 years vs 4–6).',
+ wa:'Lithium-ion brings fire-code requirements (NFPA 855 / IFC) for spacing, detection, and sometimes explosion control. Replacement cycles belong in the lifecycle cost model.',
+ sc:[TFO,BB,INC],nr:'Not normally an NRC.',ps:1},
+epms:{n:'EPMS / BMS / DCIM',s:'Operations',
+ w:'The monitoring and control layer: an electrical power monitoring system (EPMS), a building management system (BMS) for mechanical plant, and DCIM software tracking racks, power, and capacity.',
+ sp:'Branch-circuit metering at RPPs and busway feeds the billing for metered-power contracts.',
+ wa:'Agree what data the tenant can see (portal or API), at what granularity, and whether tenant-specific points or integrations cost extra.',
+ sc:[TFO,BB,INC],nr:'Common NRC: custom integrations, extra metering, dedicated feeds into the tenant\'s own tools.',ps:1,nrc:1},
+pdu:{n:'Floor PDU',s:'Power',
+ w:'A power distribution unit in or next to the data hall. It traditionally steps 480 V down to 208/120 V and feeds the downstream panels. Many modern designs distribute 415/240 V and skip this transformer.',
+ sp:'Typically 150–500 kVA, fed from UPS A or B.',
+ wa:'PDU and feeder ratings cap how much power a row can get, which is a frequent constraint when a tenant densifies.',
+ sc:[TFO,TFO,INC],nr:'Rarely an NRC unless it is added for one customer.',ps:1},
+rpp:{n:'Remote power panel (RPP)',s:'Power',
+ w:'A rack-sized breaker panel near the rows that splits power into branch circuits ("whips") for each rack.',
+ sp:'Commonly 42–84 poles per side, with branch-circuit monitoring.',
+ wa:'Circuit counts and amperages must match the tenant\'s rack PDU inlets. Mismatches are a classic install-day problem.',
+ sc:[TFO,TFO,NRC],nr:'Very common NRC: each new or upsized circuit (install charge, plus power MRC in retail).',ps:1,nrc:1},
+busway:{n:'Overhead busway',s:'Power',
+ w:'A prefabricated overhead power track above the rows. Each rack plugs in through a tap-off box instead of a home-run cable from a panel.',
+ sp:'Often 250–1,200 A runs at 415 V. On many systems, tap-offs can be added while the busway is live.',
+ wa:'Faster and more flexible than RPPs for adding density, but the busway rating caps the row. Who owns the tap-off boxes is often left unclear.',
+ sc:[TFO,TFO,INC],nr:'Common NRC: tap-off boxes added for a specific customer.',ps:1,nrc:1},
+rackpdu:{n:'Rack PDU / power shelf',s:'Power',
+ w:'Power strips inside the cabinet (metered or switched). In rack-scale AI systems, this is a set of power shelves and a DC busbar feeding the compute trays.',
+ sp:'Enterprise: 208 V 3-phase 30 A (about 8.6 kW usable per feed). High density: 415 V 3-phase 60 A (about 34.5 kW usable) or more, with several feeds per AI rack.',
+ wa:'Usable kW = V × A × √3 × 0.8. Confirm plug types and inlet counts against the circuits being installed before the order is placed.',
+ sc:[TEN,TEN,VAR],nr:'In retail, provider-supplied PDUs may carry a one-time charge.'},
+chillers:{n:'Chillers',s:'Cooling',
+ w:'The central plant that produces chilled water. Air-cooled chillers reject heat directly to outside air. Water-cooled chillers pair with cooling towers.',
+ sp:'Capacity roughly matches the IT load plus losses, usually N+1. With economizers ("free cooling"), compressors run only in warmer weather. Warm-water liquid cooling (NVIDIA cites 45 °C for Vera Rubin) cuts the chiller capacity needed.',
+ wa:'Design temperatures (supply water, allowable hall air) drive PUE and determine which IT equipment the hall can support. Check the design ambient temperature against local climate extremes.',
+ sc:[VAR,BB,INC],nr:'Not normally an NRC.'},
+towers:{n:'Cooling towers / dry coolers',s:'Cooling',
+ w:'Heat-rejection equipment. Towers cool by evaporating water. Dry and adiabatic coolers use air and little or no water.',
+ sp:'Evaporative designs use less energy but a lot of water, which is tracked as WUE (liters per kWh).',
+ wa:'Water availability and local opposition are pushing sites toward closed-loop, low-water designs. Check the water rights and the utility water agreement.',
+ sc:[VAR,BB,INC],nr:'Not normally an NRC.'},
+pumps:{n:'Pumps and water loops',s:'Cooling',
+ w:'The pumps, piping, valves, and heat exchangers that move water between the plant and the hall. Liquid cooling adds a facility water system (FWS) that feeds the CDUs.',
+ sp:'Piping is usually looped so sections can be isolated without shutting down cooling (concurrent maintainability).',
+ wa:'Pre-installed taps and valves for future liquid cooling ("liquid-ready") save significant cost and downtime later. Confirm they actually exist and are sized for the target density.',
+ sc:[TFO,BB,INC],nr:'Extensions of the water loop to a single tenant\'s pod are often an NRC.',ps:1},
+crah:{n:'CRAH / fan wall',s:'Cooling',
+ w:'Computer room air handlers, or large fan walls, cool the hall air with chilled-water coils. A CRAC unit does the same job with its own refrigerant compressor.',
+ sp:'Typically about 100–400+ kW per unit, arranged N+1 or N+20% per hall. Air alone becomes impractical above roughly 50 kW per rack.',
+ wa:'Even liquid-cooled racks still reject some heat to air, so AI halls still need air-side capacity. Check that it is sized for the residual load.',
+ sc:[TFO,BB,INC],nr:'Not normally an NRC.',ps:1},
+containment:{n:'Hot aisle containment',s:'Cooling',
+ w:'Doors, roof panels, or chimneys that keep hot exhaust air separate from cold supply air.',
+ sp:'Lets air cooling handle roughly 15–30+ kW per rack and improves PUE.',
+ wa:'It must match the tenant\'s rack heights, widths, and row lengths, so it is usually tenant-specific.',
+ sc:[TFO,TFO,INC],nr:'Common NRC: custom containment for a customer\'s layout, or changes after install.',ps:1,nrc:1},
+cdu:{n:'Liquid-cooled pod (CDU)',s:'Cooling',
+ w:'Coolant distribution units separate the facility water loop from the technology cooling system (TCS) loop that runs to cold plates on the chips (direct-to-chip liquid cooling, or DLC).',
+ sp:'In-row CDUs serve a few racks. Facility-scale CDUs serve 1–2+ MW. Rack-scale AI systems draw roughly 120–140 kW per rack today, and next-generation systems draw more.',
+ wa:'Spell out ownership of CDUs, secondary piping, manifolds, coolant quality, and leak response. These are the most common sources of scope disputes in AI deals.',
+ sc:[TFO,TFO,NRC],nr:'Very common NRC: CDUs, secondary piping, rack manifolds, coolant fill, and water treatment.',ps:1,nrc:1},
+vault:{n:'Fiber vaults and conduits',s:'Network',
+ w:'Underground vaults and diverse conduit paths that bring carrier fiber onto the property.',
+ sp:'At least two physically separate paths into the building, ideally from different directions.',
+ wa:'Ask which carriers are already on-net and how long it takes to bring in a new one. Diverse paths that merge outside the property are not really diverse.',
+ sc:[BB,BB,INC],nr:'Not normally an NRC.'},
+entrance:{n:'Entrance rooms (A/B)',s:'Network',
+ w:'Secure rooms where carrier fiber terminates as it enters the building, usually an A room and a B room on opposite sides.',
+ sp:'Carrier racks and demarcation points. Often called the MPOE (minimum point of entry).',
+ wa:'Check whether the tenant can bring its own carriers and dark fiber, and whether the provider charges for that.',
+ sc:[BB,BB,INC],nr:'Carrier-related build work for a single tenant can be an NRC.'},
+mmr:{n:'Meet-me room (MMR)',s:'Network',
+ w:'Where carriers, cloud on-ramps, and tenants interconnect. Cross-connects run from here to each tenant\'s space.',
+ sp:'Patch-panel based interconnection, frequently with access to an exchange or fabric.',
+ wa:'Cross-connect pricing (install NRC plus monthly MRC) is a meaningful revenue line for providers. Large tenants should negotiate caps or bundles.',
+ sc:[VAR,BB,INC],nr:'Classic NRC: every cross-connect carries an install fee plus a monthly charge.',nrc:1},
+tray:{n:'Cable tray / ladder rack',s:'Network',
+ w:'Overhead pathways that carry fiber and copper from the MMR to the racks.',
+ sp:'Separate fiber runner and copper tray. Overhead designs dominate now that slab floors have replaced raised floors.',
+ wa:'Pathway fill limits and separation from power are inspection items. Confirm who builds tray inside the suite.',
+ sc:[TFO,TFO,INC],nr:'Common NRC: dedicated pathways for one tenant.',ps:1,nrc:1},
+racks:{n:'Racks / cabinets',s:'Space and IT',
+ w:'The cabinets that hold servers, storage, and network gear.',
+ sp:'Typically 42–52U, 600–800 mm wide. Rack-scale AI systems arrive fully integrated and weigh well over a metric ton, which drives slab ratings and dock and elevator sizing.',
+ wa:'Confirm floor loading, door and corridor clearances, and the path from the dock to the hall for integrated AI racks.',
+ sc:[TEN,TEN,VAR],nr:'Common NRC: provider-supplied cabinets, rack-and-stack, and installation labor.',nrc:1},
+cage:{n:'Customer cage',s:'Space and IT',
+ w:'A locked mesh enclosure marking one tenant\'s space inside a shared hall. Private suites are hard-walled rooms.',
+ sp:'Card and/or biometric access, sometimes a roof panel and dedicated cameras.',
+ wa:'Cage size changes later are expensive. Plan for growth or negotiate rights of first offer (ROFO) on adjacent space.',
+ sc:[TFO,TFO,NRC],nr:'Classic NRC: cage build, custom layouts, additional security hardware.',ps:1,nrc:1},
+fire:{n:'Fire detection and suppression',s:'Life safety',
+ w:'Very early smoke detection (VESDA air sampling) plus double-interlock pre-action sprinklers. The pipes stay dry until both detection and a sprinkler head activate. Some halls add clean-agent gas.',
+ sp:'Shell sprinklers are base build. Hall-specific pre-action zones and detection are often part of the fit-out.',
+ wa:'Liquid cooling and lithium-ion batteries change the fire-code picture. Confirm what the AHJ requires and which party pays for it.',
+ sc:[VAR,BB,INC],nr:'Rarely an NRC.',ps:1},
+noc:{n:'NOC and security',s:'Operations',
+ w:'The network operations center and the security operation: 24/7 monitoring, guards, perimeter, mantraps, badges, biometrics, and cameras.',
+ sp:'Commonly requested certifications: SOC 1/SOC 2, ISO 27001, PCI DSS, and HIPAA attestations.',
+ wa:'In a powered shell, the tenant runs its own operations. Check the security responsibilities for shared areas and the response SLAs.',
+ sc:[TEN,BB,INC],nr:'Common NRC: dedicated cameras, extra biometric readers, custom security procedures.',nrc:1},
+dock:{n:'Loading dock and staging',s:'Operations',
+ w:'A truck-level dock, freight elevator, and staging or burn-in rooms for unpacking and testing equipment before it goes into the hall.',
+ sp:'Integrated AI racks need generous door heights, gentle ramp slopes, heavy-capacity elevators, and high slab load ratings.',
+ wa:'Staging space is scarce during big deployments. Negotiate access windows and temporary storage.',
+ sc:[BB,BB,INC],nr:'Extended staging or storage can be billed separately.'}
+};
+(function(){var g=document.getElementById('rackgrp'),ns='http://www.w3.org/2000/svg';
+[170,232].forEach(function(y){for(var i=0;i<12;i++){var r=document.createElementNS(ns,'rect');r.setAttribute('x',476+36*i);r.setAttribute('y',y);r.setAttribute('width',30);r.setAttribute('height',28);r.setAttribute('rx',2);g.insertBefore(r,g.firstChild);}});})();
+var sysMap={Power:'power',Cooling:'cooling',Network:'network','Space and IT':'ops',Operations:'ops','Life safety':'ops'};
+function tagClass(v){return v===BB?'bb':v===TFO?'tfo':v===TEN?'ten':v===NRC?'nrc':v===INC?'inc':'var';}
+function pick(id){var c=C[id];
+ document.getElementById('d-name').textContent=c.n;document.getElementById('d-sys').textContent=c.s;
+ document.getElementById('d-what').textContent=c.w;document.getElementById('d-spec').textContent=c.sp;document.getElementById('d-watch').textContent=c.wa;
+ ['ps','tk','rc'].forEach(function(k,i){var el=document.getElementById('d-'+k);el.textContent=c.sc[i];el.className='tag '+tagClass(c.sc[i]);});
+ document.getElementById('d-nrc').textContent=c.nr;document.getElementById('d-more').style.display='block';
+ document.querySelectorAll('[data-id] rect').forEach(function(r){r.style.strokeWidth='1'});
+ document.querySelectorAll('[data-id="'+id+'"] rect').forEach(function(r){r.style.strokeWidth='3'});
+ if(window.innerWidth<900)document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'});}
+document.querySelectorAll('[data-id]').forEach(function(g){g.addEventListener('click',function(){pick(g.getAttribute('data-id'))});g.querySelectorAll('rect').forEach(function(r){r.style.strokeWidth='1'})});
+function setFilter(f){document.querySelectorAll('[data-id]').forEach(function(g){var c=C[g.getAttribute('data-id')];
+ var on=f==='all'||sysMap[c.s]===f||(f==='ps'&&(c.sc[0]===TFO||c.sc[0]===TEN))||(f==='nrc'&&c.nrc);g.style.opacity=on?1:.18;});
+ document.querySelectorAll('#filters button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-f')===f)});}
+document.querySelectorAll('#filters button').forEach(function(b){b.addEventListener('click',function(){setFilter(b.getAttribute('data-f'))})});
+setFilter('all');
+(function(){var t=document.getElementById('scope-table');Object.keys(C).forEach(function(id){var c=C[id];var tr=document.createElement('tr');
+ var td=document.createElement('td');td.textContent=c.n;td.style.fontWeight='600';tr.appendChild(td);
+ c.sc.forEach(function(v){var d=document.createElement('td');var s=document.createElement('span');s.className='tag '+tagClass(v);s.textContent=v;d.appendChild(s);tr.appendChild(d);});t.appendChild(tr);});})();
+var TOPO={
+ N:{d:'No redundancy. Any unit failure or maintenance outage drops load. Rare outside edge sites or non-critical halls.',cm:'No',ft:'No'},
+ N1:{d:'One spare unit shared across the system. This is the most common design for generators and cooling, and for UPS in cost-sensitive builds. A single distribution path still means that maintaining a path requires a shutdown unless the path is also redundant.',cm:'Components only',ft:'No'},
+ N2:{d:'Two spares, so one unit can be down for maintenance while still surviving a failure. Common for generator plants at large sites.',cm:'Yes (components)',ft:'Partially'},
+ '2N':{d:'Two fully independent systems (A and B), each able to carry the full load. Each runs at 50% or less in normal operation. This is the classic enterprise and financial-services design, with the lowest utilization and highest cost per MW.',cm:'Yes',ft:'Yes'},
+ '2N1':{d:'Two independent systems, each with its own spare. Survives a failure during maintenance on either side. Used for the most critical facilities.',cm:'Yes',ft:'Yes, even during maintenance'},
+ DR43:{d:'Four systems each sized for one-third of the load, with racks dual-corded across pairs of systems. If one system fails, the other three pick up its share. Each system runs at up to 75% of its rating in normal operation, and the design needs about a third less equipment than 2N. This design is common in wholesale and hyperscale facilities.',cm:'Yes',ft:'Yes (single failure)'},
+ DR32:{d:'Three systems each sized for half the load, dual-corded in pairs. Each system runs at up to 67% of its rating, a middle ground between 2N and 4N/3.',cm:'Yes',ft:'Yes (single failure)'},
+ BR:{d:'N active blocks plus a reserve ("catcher") block that picks up any failed block through static transfer switches. It gets high utilization like N+1 at the system level, but depends on the transfer scheme working. This design is common in hyperscale and colocation facilities.',cm:'Yes',ft:'Yes (single failure, via transfer)'}};
+function fmt(x,d){return Number(x.toFixed(d===undefined?1:d)).toLocaleString();}
+function redo(){var L=Math.max(0.1,parseFloat(document.getElementById('r-load').value)||0),u=Math.max(0.05,parseFloat(document.getElementById('r-unit').value)||0),t=document.getElementById('r-topo').value;
+ var n=Math.ceil(L/u),groups=[];
+ if(t==='N')groups=[['System',n,0]];else if(t==='N1')groups=[['System',n,1]];else if(t==='N2')groups=[['System',n,2]];
+ else if(t==='2N')groups=[['A side',n,0],['B side',n,0]];else if(t==='2N1')groups=[['A side',n,1],['B side',n,1]];
+ else if(t==='DR43'){var k=Math.ceil(L/3/u);groups=[['System 1',k,0],['System 2',k,0],['System 3',k,0],['System 4',k,0]];}
+ else if(t==='DR32'){var k2=Math.ceil(L/2/u);groups=[['System 1',k2,0],['System 2',k2,0],['System 3',k2,0]];}
+ else if(t==='BR'){groups=[['Active blocks',n,0],['Catcher',1,0]];}
+ var tot=0;groups.forEach(function(g){tot+=g[1]+g[2]});var cap=tot*u;
+ var active=(t==='BR')?n:tot-groups.reduce(function(a,g){return a+g[2]},0);
+ var lp=L/(active*u)*100;if(t==='BR')lp=L/(n*u)*100;
+ document.getElementById('r-units').textContent=tot;document.getElementById('r-cap').textContent=fmt(cap)+' MW';
+ document.getElementById('r-ratio').textContent=fmt(cap/L,2)+'×';document.getElementById('r-loadpct').textContent=Math.round(lp)+'%';
+ var v=document.getElementById('r-viz');v.innerHTML='';
+ groups.forEach(function(g){var d=document.createElement('div');d.className='ugrp';var l=document.createElement('div');l.className='gl';l.textContent=g[0]+' ('+(g[1]+g[2])+')';d.appendChild(l);
+  var lim=Math.min(g[1],60);for(var i=0;i<lim;i++){var s=document.createElement('span');s.className='sq';if(t==='BR'&&g[0]==='Catcher')s.className='sq sp';d.appendChild(s);}
+  if(g[1]>60){var m=document.createElement('span');m.className='note';m.textContent=' +'+(g[1]-60);d.appendChild(m);}
+  for(var j=0;j<g[2];j++){var s2=document.createElement('span');s2.className='sq sp';d.appendChild(s2);}v.appendChild(d);});
+ var T=TOPO[t];var b=document.getElementById('r-desc');b.innerHTML='';var bb=document.createElement('b');bb.textContent=document.getElementById('r-topo').selectedOptions[0].text;b.appendChild(bb);
+ b.appendChild(document.createTextNode(T.d+' Concurrently maintainable: '+T.cm+'. Fault tolerant: '+T.ft+'. Solid squares are units carrying load; dashed squares are spares. Rounding up to whole blocks adds headroom, so actual loading can be below the theoretical figure.'));}
+['r-load','r-unit','r-topo'].forEach(function(id){document.getElementById(id).addEventListener('input',redo)});redo();
+function dens(){var kw=parseInt(document.getElementById('c-slider').value,10);document.getElementById('c-kw').textContent=kw+' kW';
+ document.getElementById('c-racks').textContent=fmt(1000/kw,0);
+ var air=kw<=50;document.getElementById('c-cfm').textContent=air?fmt(kw*158,0)+' CFM':'Not practical';
+ var liq=kw>=40?fmt(kw*0.8*1.435,0)+' L/min':'n/a';document.getElementById('c-lpm').textContent=liq;
+ document.getElementById('c-circ').textContent=Math.ceil(kw/34.5);
+ var t,d;if(kw<10){t='Legacy and retail density';d='Room air cooling works comfortably. Standard 208 V circuits, simple cages, and conventional floor loading.';}
+ else if(kw<=20){t='Mainstream cloud and enterprise';d='Air cooling with hot or cold aisle containment. 415 V distribution and busway are common. Containment must match the tenant layout, so it is usually TFO.';}
+ else if(kw<=50){t='High-density air, at the limit';d='Expect rear-door heat exchangers or in-row coolers on top of containment, several feeds per rack, and chilled-water taps near the rows. Uptime puts the practical ceiling for air at roughly 50 kW per rack.';}
+ else if(kw<=150){t='Liquid-cooled AI';d='Direct-to-chip liquid cooling with CDUs is required, plus air for the remaining heat. NVIDIA rates GB300 NVL72 at up to 142 kW per rack. CDUs, secondary piping, and manifolds are the most common NRC and scope-dispute items in these deals.';}
+ else{t='Next-generation rack-scale AI';d='Liquid-first, warm-water designs with higher-voltage distribution and liquid-cooled busbars. Schneider cites up to 246 kW per rack for Vera Rubin. Older halls usually cannot be retrofitted economically to this density.';}
+ var b=document.getElementById('c-band');b.innerHTML='';var bb=document.createElement('b');bb.textContent=t;b.appendChild(bb);b.appendChild(document.createTextNode(d));}
+document.getElementById('c-slider').addEventListener('input',dens);dens();
+var Q=[
+ ['Is the item within the standard spec in the lease, fit-out guide, or basis of design?',-2,2,'It is within the standard spec, which points to TFO.','It goes beyond the standard spec, which points to NRC.'],
+ ['Would the next tenant be able to reuse it?',-1,2,'It is reusable infrastructure the landlord can amortize.','It is tenant-specific, so the provider wants the cost recovered up front.'],
+ ['Was it requested after scope and pricing were fixed?',2,0,'It is a change order after pricing was set, which is typically billed as an NRC.',''],
+ ['Is it an installation or a service rather than building infrastructure?',3,0,'Installs and services (circuits, cross-connects, rack-and-stack) are classic NRCs.',''],
+ ['Is the lease term short or the tenant\'s credit weak?',1,0,'Short-term or credit risk pushes providers to collect costs up front.','']];
+var A=Q.map(function(){return null});
+(function(){var w=document.getElementById('qs');Q.forEach(function(q,i){var d=document.createElement('div');d.className='q';var s=document.createElement('span');s.textContent=q[0];d.appendChild(s);
+ var seg=document.createElement('span');seg.className='seg';['Yes','No'].forEach(function(lbl){var b=document.createElement('button');b.textContent=lbl;b.addEventListener('click',function(){A[i]=lbl==='Yes';
+ seg.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});score();});seg.appendChild(b);});d.appendChild(seg);w.appendChild(d);});})();
+function score(){var s=0,why=[],n=0;A.forEach(function(a,i){if(a===null)return;n++;var q=Q[i];if(a){s+=q[1];if(q[3])why.push(q[3]);}else{s+=q[2];if(q[4])why.push(q[4]);}});
+ var v=document.getElementById('verdict');if(!n){v.textContent='Answer the questions';return;}
+ v.textContent=s>=2?'Likely NRC':s<=-2?'Likely TFO':'Negotiable: could go either way';v.style.color=s>=2?'var(--amber-s)':s<=-2?'var(--blue-s)':'var(--text)';
+ var ul=document.getElementById('why');ul.innerHTML='';why.forEach(function(t){var li=document.createElement('li');li.className='note';li.textContent=t;ul.appendChild(li)});
+ if(n<Q.length){var li=document.createElement('li');li.className='note';li.textContent=(Q.length-n)+' question(s) unanswered.';ul.appendChild(li);}}
+var G=[
+['AHJ','Authority having jurisdiction: the fire marshal, building department, or other body that approves the design and issues permits.'],
+['ATS / STS','Automatic transfer switch: moves load between utility and generator. A static transfer switch (STS) switches between two UPS sources in milliseconds.'],
+['Base build','The landlord\'s scope delivered before any tenant fit-out. Its boundary is set in the lease and fit-out guide.'],
+['BMS / EPMS / DCIM','Building management system (mechanical), electrical power monitoring system, and data center infrastructure management software.'],
+['Busway','Overhead power track with plug-in tap-off boxes for each rack.'],
+['CDU','Coolant distribution unit: separates facility water from the technology cooling loop feeding cold plates on the chips.'],
+['CIAC','Contribution in aid of construction: a payment to the utility for upgrades needed to serve the site.'],
+['Commissioning (L1–L5)','Staged testing from factory witness tests (L1) through integrated systems testing (L5), where the whole facility is failed and recovered under load.'],
+['Committed vs drawn kW','Contracted capacity the tenant pays for vs the power actually consumed. Metered-power deals bill drawn kW, often with a minimum.'],
+['Concurrent maintainability','Any component or path can be taken offline for planned maintenance without affecting the IT load (Tier III).'],
+['CRAH / CRAC','Computer room air handler (chilled-water coil) / computer room air conditioner (its own refrigerant compressor).'],
+['Critical IT load','The power available to IT equipment, which is the MW figure a data center is sold by. It excludes cooling and losses.'],
+['Cross-connect','A physical cable between two parties in the MMR. Billed as an install NRC plus a monthly MRC.'],
+['Derating','Reducing usable capacity below nameplate, for example the 80% continuous-load rule on circuits, or high-altitude or high-temperature limits on equipment.'],
+['DLC','Direct liquid cooling (direct-to-chip): coolant runs through cold plates on processors. It typically removes most, but not all, of a server\'s heat.'],
+['ESA','Electric service agreement with the utility, covering capacity, ramp schedule, and upgrade cost allocation.'],
+['Fault tolerance','Surviving any single unplanned failure without affecting the IT load (Tier IV).'],
+['Fit-out guide','A technical protocol attached to the lease that sets electrical and heat limits, approved cabling methods, and permitted fire and security systems for tenant work.'],
+['Gray space','Back-of-house areas for electrical and mechanical equipment, as opposed to white space.'],
+['MMR','Meet-me room: the interconnection hub where carriers, clouds, and tenants cross-connect.'],
+['MRC','Monthly recurring charge for space, power, and services.'],
+['MV / LV','Medium voltage (roughly 1–35 kV, for example 12.47 or 34.5 kV) / low voltage (480 V or 415 V and below).'],
+['N, N+1, 2N','Redundancy notation: N is just enough capacity, N+1 adds one spare unit, and 2N is a fully duplicated system.'],
+['NRC','Non-recurring charge: a one-time fee for installs, custom builds, or out-of-spec work.'],
+['PDU / RPP','Power distribution unit (often transforms voltage) / remote power panel (branch circuit breakers near the racks).'],
+['Powered shell','A building with secured utility power and connectivity pathways but no tenant-specific critical fit-out. The tenant builds the interior.'],
+['Pre-action sprinkler','A sprinkler system whose pipes stay dry until detection triggers it. Double-interlock systems also need a sprinkler head to open.'],
+['PUE','Power usage effectiveness: total facility power divided by IT power. 1.0 is perfect. New builds typically target about 1.2–1.4.'],
+['RFS','Ready for service: the date capacity is delivered and billing starts. Delay remedies (rent credits, termination rights) are heavily negotiated.'],
+['ROFO / ROFR','Right of first offer / first refusal on adjacent or future capacity.'],
+['TCS / FWS','Technology cooling system (the loop to the IT gear) / facility water system (the building\'s loop). The CDU sits between them.'],
+['TFO','Tenant fit-out: build-out of the tenant\'s space on top of base build, whether performed by the landlord or the tenant.'],
+['TI allowance','Tenant improvement allowance: landlord money contributed toward fit-out, usually recovered through rent.'],
+['Turnkey wholesale','Finished, powered, and cooled halls or suites leased to one tenant, usually priced per kW per month.'],
+['UPS','Uninterruptible power supply: bridges utility loss until the generators take load.'],
+['VESDA','Very early smoke detection apparatus: air-sampling smoke detection that alarms well before conventional detectors.'],
+['White space','The data hall floor where IT racks live.'],
+['WUE','Water usage effectiveness: liters of water per kWh of IT energy.'],
+['Yield-up / make-good','Lease-end obligation to remove the tenant\'s fit-out and return the premises to the agreed condition, often the original shell.']];
+function gl(){var q=document.getElementById('g-q').value.toLowerCase(),w=document.getElementById('g-list');w.innerHTML='';
+ G.filter(function(g){return !q||(g[0]+' '+g[1]).toLowerCase().indexOf(q)>-1}).forEach(function(g){var d=document.createElement('div');d.className='gl-item';var b=document.createElement('b');b.textContent=g[0];var p=document.createElement('div');p.textContent=g[1];d.appendChild(b);d.appendChild(p);w.appendChild(d);});}
+document.getElementById('g-q').addEventListener('input',gl);gl();
+</script>
+</body>
+</html>
